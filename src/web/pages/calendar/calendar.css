@@ -1,0 +1,70 @@
+/* Calendar grid. Tokens only: light and dark mode. */
+.cal-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.cal-nav { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.cal-nav h2 { margin: 0; font-size: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; padding: 0 4px; }
+.cal-arrow { width: 40px; height: 40px; border-radius: 999px; border: none; background: var(--surface-2); color: var(--text); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex: none; transition: transform 110ms ease-out, background 120ms ease; touch-action: manipulation; }
+.cal-arrow:hover { background: var(--line); }
+.cal-arrow:active { transform: scale(0.9); }
+
+.cal { --cal-gutter: 64px; background: var(--surface); border: none; border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; }
+.cal-swipe > div { will-change: transform; }
+.cal-head { display: grid; border-bottom: 1px solid var(--hair); background: var(--surface); }
+.cal-head > div { padding: 10px 8px; text-align: center; font-weight: 600; font-size: 14px; border-left: 1px solid var(--hair); }
+.cal-head > div:first-child { border-left: none; }
+.cal-head .today { color: var(--teal-strong); }
+.cal-head .today .num { background: var(--teal); color: var(--on-teal); border-radius: 999px; padding: 1px 8px; }
+.cal-head .closed-tag { display: block; font-weight: 500; font-size: 12px; color: var(--muted); }
+.cal-body { display: grid; position: relative; max-height: calc(100vh - 230px); overflow-y: auto; }
+.cal-times { position: relative; }
+.cal-times .t { position: absolute; right: 8px; font-size: 12px; color: var(--muted); transform: translateY(-50%); white-space: nowrap; }
+.cal-col { position: relative; border-left: 1px solid var(--hair); }
+.cal-col.closed { background: repeating-linear-gradient(45deg, var(--surface-2), var(--surface-2) 8px, var(--surface-3) 8px, var(--surface-3) 16px); }
+.cal-col.closed .closed-label { position: absolute; top: 16px; left: 0; right: 0; text-align: center; color: var(--muted); font-weight: 600; }
+.cal-slot { position: absolute; left: 0; right: 0; border-top: 1px solid var(--hair); cursor: pointer; transition: background 100ms ease; }
+.cal-slot.half { border-top-style: dashed; border-top-color: color-mix(in srgb, var(--line) 60%, transparent); }
+.cal-slot.off { background: color-mix(in srgb, var(--surface-2) 75%, transparent); }
+.cal-slot:active { background: var(--teal-soft); }
+@media (hover: hover) {
+  .cal-slot:hover { background: var(--teal-soft); }
+  .cal-slot:hover::after { content: "+ Book"; position: absolute; left: 8px; top: 4px; font-size: 12px; color: var(--teal-strong); font-weight: 600; }
+}
+.cal-lunch {
+  position: absolute; left: 0; right: 0; pointer-events: none;
+  background: repeating-linear-gradient(45deg,
+    color-mix(in srgb, var(--amber) 9%, transparent), color-mix(in srgb, var(--amber) 9%, transparent) 6px,
+    color-mix(in srgb, var(--amber) 18%, transparent) 6px, color-mix(in srgb, var(--amber) 18%, transparent) 12px);
+  display: flex; align-items: center; justify-content: center; font-size: 12px; color: var(--amber); font-weight: 600;
+}
+.cal-now { position: absolute; left: 0; right: 0; height: 2px; background: var(--red); pointer-events: none; z-index: 3; }
+.cal-now::before { content: ""; position: absolute; left: -4px; top: -4px; width: 10px; height: 10px; border-radius: 999px; background: var(--red); }
+.cal-appt { position: absolute; border-radius: 7px; padding: 4px 7px; font-size: 13px; line-height: 1.25; overflow: hidden; cursor: pointer; border-left: 4px solid; z-index: 2; box-shadow: var(--shadow); color: var(--text); transition: transform 110ms ease-out, filter 120ms ease; }
+.cal-appt:active { transform: scale(0.98); }
+@media (hover: hover) { .cal-appt:hover { filter: brightness(0.97); } }
+.cal-appt .who { font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cal-appt .what { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cal-appt.booked { background: var(--blue-soft); border-color: var(--blue); }
+.cal-appt.confirmed { background: var(--teal-soft); border-color: var(--teal); }
+.cal-appt.done { background: var(--green-soft); border-color: var(--green); }
+.cal-appt.no_show { background: var(--red-soft); border-color: var(--red); }
+.cal-appt.cancelled { background: var(--surface-2); border-color: var(--line-strong); opacity: 0.75; }
+.cal-appt.cancelled .who { text-decoration: line-through; }
+
+.cal-legend { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 12px; font-size: 13px; color: var(--muted); align-items: center; }
+.cal-legend > span { display: inline-flex; align-items: center; gap: 6px; }
+.cal-show-cancelled { margin-left: auto; }
+.appt-status-row { display: flex; gap: 8px; flex-wrap: wrap; }
+
+@media (max-width: 760px) {
+  .cal-toolbar { gap: 8px; margin-bottom: 12px; }
+  .cal-nav { flex: 1; }
+  .cal-nav h2 { font-size: 19px; flex: 1; text-align: center; }
+  .cal-arrow { width: 44px; height: 44px; }
+  /* Swipe area: edge to edge so the day slides off the screen. */
+  .cal-swipe { margin: 0 -16px; padding: 0 16px; overflow: hidden; }
+  .cal-swipe > div { touch-action: pan-y; }
+  .cal { --cal-gutter: 54px; border-radius: 16px; }
+  .cal-body { max-height: none; overflow: visible; }
+  .cal-times .t { right: 6px; font-size: 11px; }
+  .cal-appt { font-size: 14px; padding: 5px 8px; }
+  .cal-show-cancelled { margin-left: 0; width: 100%; }
+}

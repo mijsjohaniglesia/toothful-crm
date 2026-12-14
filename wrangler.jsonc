@@ -1,0 +1,21 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "toothful-crm",
+  "main": "src/worker/index.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*", "/webhooks/*", "/manifest.webmanifest"]
+  },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "toothful-crm-db", "migrations_dir": "migrations" }
+  ],
+  "r2_buckets": [
+    { "binding": "FILES", "bucket_name": "toothful-crm-files" }
+  ],
+  "triggers": { "crons": ["*/5 * * * *", "2-59/5 * * * *"] },
+  "observability": { "enabled": true }
+}

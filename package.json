@@ -1,0 +1,55 @@
+{
+  "name": "toothful-crm",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "build": "vite build",
+    "dev": "vite build && concurrently -k \"vite build --watch\" \"wrangler dev --test-scheduled --port 8790\"",
+    "db:migrate:local": "wrangler d1 migrations apply DB --local",
+    "typecheck": "tsc --noEmit",
+    "deploy": "vite build && wrangler d1 migrations apply DB --remote && wrangler deploy",
+    "test": "vitest run --root .",
+    "setup": "node scripts/setup.mjs",
+    "check": "node scripts/check.mjs"
+  },
+  "dependencies": {
+    "hono": "^4.13.24",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "^7.18.7"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261208.1",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "concurrently": "^9.0.0",
+    "typescript": "^5.9.0",
+    "vite": "^8.4.2",
+    "vitest": "^4.0.0",
+    "wrangler": "^4.172.1"
+  },
+  "license": "MIT",
+  "description": "Open source CRM for a solo dental clinic, on your own Cloudflare account",
+  "engines": {
+    "node": ">=22"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mijsjohaniglesia/toothful-crm.git"
+  },
+  "cloudflare": {
+    "bindings": {
+      "APP_ENCRYPTION_KEY": {
+        "description": "Encrypts the API keys you save in the app. Enter a long random value (32 characters or more) and keep a copy in your password manager. Do not change it later."
+      },
+      "DB": {
+        "description": "Database for patients, appointments, messages and settings."
+      },
+      "FILES": {
+        "description": "Storage for patient files. Turn on R2 in your Cloudflare account first."
+      }
+    }
+  }
+}

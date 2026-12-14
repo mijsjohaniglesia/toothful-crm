@@ -1,0 +1,144 @@
+/* Patients + odontogram. Scoped by class names used only in this folder. Colors: tokens only. */
+.med-alert { background: var(--red-soft); color: var(--red); border: none; border-left: 4px solid var(--red); border-radius: var(--radius-sm); padding: 12px 16px; font-size: 16px; font-weight: 550; display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
+.kv { display: grid; grid-template-columns: 170px 1fr; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--hair); min-width: 0; }
+.kv:last-of-type { border-bottom: none; }
+.kv > span { color: var(--muted); font-size: 14px; padding-top: 1px; }
+.kv > div { min-width: 0; overflow-wrap: anywhere; }
+.hr { border: none; border-top: 1px solid var(--hair); margin: 6px 0; width: 100%; }
+.clamp { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; max-width: 420px; }
+ul.plain { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; }
+.alert-input { border-color: color-mix(in srgb, var(--red) 40%, var(--line-strong)); }
+.linkish { border: none; background: none; padding: 0; color: var(--teal-strong); font: inherit; font-size: 13px; cursor: pointer; }
+.linkish:hover { text-decoration: underline; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+.chip { height: 32px; padding: 0 12px; border-radius: 999px; border: none; background: var(--surface-2); color: var(--teal-strong); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; transition: transform 110ms ease-out; }
+.chip:active { transform: var(--press); }
+
+/* save button row: on phone it sticks above the tab bar */
+.save-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+
+/* list */
+.pl-tools { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+.pl-search { position: relative; flex: 0 1 420px; min-width: 0; display: block; }
+.pl-search > svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+.pl-search .input { padding-left: 38px; }
+.pl-name { display: inline-flex; align-items: center; gap: 10px; color: var(--text); }
+.pl-name:hover { text-decoration: none; }
+.pl-name:hover span { text-decoration: underline; }
+
+/* profile header */
+.pf-head { display: flex; align-items: center; gap: 16px; margin-bottom: 18px; flex-wrap: wrap; }
+.pf-id { flex: 1 1 240px; min-width: 0; }
+.pf-id h1 { overflow-wrap: anywhere; }
+.pf-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; margin-top: 6px; color: var(--muted); font-size: 15px; }
+.pf-actions { display: flex; align-items: center; gap: 10px; }
+.pf-act { width: 44px; height: 44px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; background: var(--teal-soft); color: var(--teal-strong); flex: none; transition: transform 110ms ease-out; }
+.pf-act:hover { text-decoration: none; filter: brightness(0.97); }
+.pf-act:active { transform: scale(0.92); }
+.pf-chart-tools .select { width: 220px; }
+.pf-date { max-width: 240px; }
+.pf-tooth { width: 38px; height: 38px; border-radius: 11px; display: inline-flex; align-items: center; justify-content: center; background: var(--teal-soft); color: var(--teal-strong); font-weight: 700; font-size: 15px; }
+.pf-cells { border-top: 1px solid var(--hair); }
+.pf-view-img { width: 100%; border-radius: var(--radius-sm); background: var(--surface-2); display: block; }
+.pf-view-pdf { width: 100%; height: 600px; border: none; border-radius: var(--radius-sm); background: var(--surface-2); }
+
+/* odontogram */
+.chart-wrap { padding: 6px 0; }
+.odonto { display: block; margin: 0 auto; height: auto; user-select: none; -webkit-user-select: none; touch-action: manipulation;
+  --tooth-fill: var(--surface); --tooth-gone: var(--surface-2); --tooth-line: #8fa3a5; --tooth-guide: var(--line-strong); }
+.odonto .tnum { font-size: 12px; fill: var(--muted); font-weight: 600; }
+.odonto .tnum.sel { fill: var(--teal-strong); font-size: 13px; font-weight: 750; }
+.odonto .tcode { font-size: 11px; font-weight: 700; }
+.odonto .tside { font-size: 11px; font-weight: 650; fill: var(--muted); letter-spacing: 0.04em; text-transform: uppercase; }
+.odonto .tooth.click polygon, .odonto .tooth.click rect { cursor: pointer; }
+.odonto .tooth.click polygon:hover { filter: brightness(0.93); }
+.odonto-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; justify-content: center; margin-top: 10px; font-size: 13px; color: var(--muted); }
+.odonto-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.odonto-legend i { width: 12px; height: 12px; border-radius: 4px; display: inline-block; box-shadow: inset 0 0 0 1px var(--hair); }
+:root[data-theme="dark"] .odonto { --tooth-fill: #223132; --tooth-gone: var(--surface-3); --tooth-line: #5f7d80; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .odonto { --tooth-fill: #223132; --tooth-gone: var(--surface-3); --tooth-line: #5f7d80; }
+}
+
+.tooth-panel { margin-top: 14px; padding: 14px 16px; border-radius: var(--radius); background: var(--surface-2); min-height: 60px; }
+.seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: var(--radius-sm); overflow: hidden; background: var(--surface-2); max-width: 100%; }
+.seg button { border: none; background: none; min-width: 40px; height: 38px; padding: 0 12px; font: inherit; font-size: 14px; font-weight: 650; cursor: pointer; color: var(--text); border-radius: 8px; transition: background 120ms ease; }
+.seg button:last-child { border-right: none; }
+.seg button.on { background: var(--teal); color: var(--on-teal); }
+.cond-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.cond-btn { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 10px; border: none; background: var(--surface); color: var(--text); border-radius: var(--radius-sm); font: inherit; font-size: 14px; font-weight: 550; cursor: pointer; text-align: left; transition: transform 110ms ease-out, background 120ms ease; }
+.cond-btn > span:first-of-type { flex: 1; min-width: 0; }
+.cond-btn:hover { background: var(--teal-soft); }
+.cond-btn:active { transform: var(--press); }
+.cond-btn i { width: 16px; height: 16px; border-radius: 5px; box-shadow: inset 0 0 0 1px var(--hair); flex: none; }
+.cond-whole { font-size: 11px; font-weight: 700; color: var(--muted); background: var(--surface-2); border-radius: 5px; padding: 1px 5px; }
+.pending { margin-top: 14px; padding: 12px 16px; border: none; border-radius: var(--radius); background: var(--teal-soft); }
+.pending ul { list-style: none; padding: 0; margin: 8px 0 0; display: flex; flex-direction: column; gap: 6px; }
+.pending li { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+
+/* procedures */
+.proc-table td { padding: 6px 8px; }
+.proc-table th { padding: 8px; }
+.proc-card { display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: var(--radius); background: var(--surface-2); }
+.proc-card-head { display: flex; justify-content: space-between; align-items: center; }
+.proc-card-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+/* files */
+.thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 14px; }
+.thumb { border: none; box-shadow: var(--shadow); background: var(--surface); color: var(--text); border-radius: var(--radius); padding: 0; overflow: hidden; cursor: pointer; text-align: left; font: inherit; box-shadow: var(--shadow); transition: transform 110ms ease-out; min-width: 0; }
+.thumb:hover { box-shadow: 0 0 0 2px var(--teal-soft), var(--shadow); }
+.thumb:active { transform: var(--press); }
+.thumb img, .thumb .pdf { width: 100%; height: 150px; object-fit: cover; display: block; background: var(--surface-2); }
+.thumb .pdf { display: flex; align-items: center; justify-content: center; color: var(--muted); font-weight: 700; }
+.thumb .cap { padding: 8px 10px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.thumb .cap b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* import */
+.row-err td { background: color-mix(in srgb, var(--red-soft) 70%, transparent); }
+.row-dup td { background: color-mix(in srgb, var(--amber-soft) 70%, transparent); }
+.imp-preview { max-height: 520px; overflow: auto; }
+.imp-note { padding: 0 20px 10px; }
+.imp-file { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+@media (max-width: 760px) {
+  .kv { grid-template-columns: 1fr; gap: 2px; padding: 10px 0; }
+  .kv > span { font-size: 13px; }
+
+  .pl-tools { flex-direction: column; align-items: stretch; gap: 10px; }
+  .pl-search { flex: none; }
+  .pl-tools .segmented { align-self: stretch; }
+
+  .pf-head { gap: 12px 14px; }
+  .pf-id { flex: 1 1 0; }
+  .pf-id h1 { font-size: 26px; }
+  .pf-actions { width: 100%; gap: 10px; }
+  .pf-visit { flex: 1; }
+  .pf-chart-tools { width: 100%; }
+  .pf-chart-tools .select { flex: 1 1 150px; width: auto; }
+  .pf-date { max-width: none; }
+  .pf-view-pdf { height: 60dvh; }
+
+  .odonto .tnum { font-size: 14px; }
+  .odonto .tnum.sel { font-size: 15px; }
+  .odonto .tside { font-size: 12px; }
+  .cond-grid { grid-template-columns: 1fr 1fr; }
+  .seg { display: flex; width: 100%; }
+  .seg button { flex: 1; min-width: 0; padding: 0 6px; height: 42px; }
+  .tooth-panel { padding: 12px; }
+  .pending { padding: 12px; }
+
+  .thumbs { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .thumb img, .thumb .pdf { height: 120px; }
+
+  .save-bar {
+    position: sticky; bottom: calc(var(--tabbar-h) + var(--safe-bottom) + 10px); z-index: 20;
+    padding: 10px; margin: 0 -6px; border-radius: 16px;
+    background: var(--bar); -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%);
+    box-shadow: var(--shadow);
+  }
+  .save-bar > .btn { flex: 1 1 auto; }
+  .save-bar > .muted { flex-basis: 100%; text-align: center; }
+
+  .imp-btns > .btn { flex: 1; }
+  .imp-note { padding: 0 16px 10px; }
+}
