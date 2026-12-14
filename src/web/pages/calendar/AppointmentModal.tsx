@@ -1,3 +1,4 @@
+import { useCan } from "../../access";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { api } from "../../api";
@@ -37,6 +38,7 @@ export default function AppointmentModal({ id, initialDate, initialTime, config,
   const [notes, setNotes] = useState("");
   const [status, setStatus] = useState<Status>("booked");
 
+  const clinical = useCan()("clinical");
   const [warnings, setWarnings] = useState<string[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -90,7 +92,7 @@ export default function AppointmentModal({ id, initialDate, initialTime, config,
       const { appointment } = id === null
         ? await api.post<{ appointment: Appt }>("/appointments", body)
         : await api.put<{ appointment: Appt }>(`/appointments/${id}`, body);
-      if (appointment.status === "done" && loaded?.status !== "done") {
+      if (appointment.status === "done" && loaded?.status !== "done" && clinical) {
         toast("Marked done. Fill in the visit record.");
         nav(visitUrl(appointment.patient_id, appointment.id));
         return;
@@ -110,7 +112,7 @@ export default function AppointmentModal({ id, initialDate, initialTime, config,
     setError(null);
     try {
       const { appointment } = await api.post<{ appointment: Appt }>(`/appointments/${loaded.id}/status`, { status: s });
-      if (s === "done") {
+      if (s === "done" && clinical) {
         toast("Marked done. Fill in the visit record.");
         nav(visitUrl(appointment.patient_id, appointment.id));
         return;
@@ -176,9 +178,9 @@ export default function AppointmentModal({ id, initialDate, initialTime, config,
               <Button size="sm" disabled={busy} onClick={() => setQuickStatus("confirmed")}><Icon name="check" size={16} />Confirm</Button>
             )}
             {loaded.status !== "done" && (
-              <Button size="sm" variant="primary" disabled={busy} onClick={() => setQuickStatus("done")}><Icon name="file" size={16} />Done + visit</Button>
+              <Button size="sm" variant="primary" disabled={busy} onClick={() => setQuickStatus("done")}><Icon name={clinical ? "file" : "check"} size={16} />{clinical ? "Done + visit" : "Done"}</Button>
             )}
-            {loaded.status === "done" && (
+            {loaded.status === "done" && clinical && (
               <Button size="sm" disabled={busy} onClick={() => nav(visitUrl(loaded.patient_id, loaded.id))}><Icon name="file" size={16} />Visit record</Button>
             )}
             {loaded.status !== "no_show" && loaded.status !== "done" && (

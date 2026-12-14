@@ -1,4 +1,5 @@
 import type { Context } from "hono";
+import type { Role } from "../shared/roles";
 
 export interface Env {
   DB: D1Database;
@@ -10,6 +11,7 @@ export interface Env {
 
 export interface Vars {
   userId: number;
+  role: Role;
 }
 
 export type AppEnv = { Bindings: Env; Variables: Vars };

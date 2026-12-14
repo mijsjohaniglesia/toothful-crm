@@ -1,6 +1,7 @@
 import { getCookie, setCookie, deleteCookie } from "hono/cookie";
 import type { MiddlewareHandler } from "hono";
 import type { AppEnv, Ctx } from "../env";
+import { canCall, type Role } from "../../shared/roles";
 import { randomToken, sha256 } from "./crypto";
 
 const COOKIE = "toothful_session";
@@ -22,19 +23,23 @@ export async function destroySession(c: Ctx): Promise<void> {
   deleteCookie(c, COOKIE, { path: "/" });
 }
 
-export async function sessionUserId(c: Ctx): Promise<number | null> {
+export interface SessionUser { id: number; email: string; name: string; role: Role }
+
+export async function sessionUser(c: Ctx): Promise<SessionUser | null> {
   const token = getCookie(c, COOKIE);
   if (!token) return null;
-  const row = await c.env.DB.prepare("SELECT user_id, expires_at FROM sessions WHERE id = ?")
-    .bind(await sha256(token)).first<{ user_id: number; expires_at: string }>();
-  if (!row || row.expires_at < new Date().toISOString()) return null;
-  return row.user_id;
+  const row = await c.env.DB.prepare(
+    "SELECT u.id, u.email, u.name, u.role FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.id = ? AND s.expires_at >= ? AND u.active = 1",
+  ).bind(await sha256(token), new Date().toISOString()).first<SessionUser>();
+  return row ?? null;
 }
 
-/** Blocks the request with 401 unless a valid session cookie is present. Sets c.var.userId. */
+/** 401 without a valid session, 403 when the role may not use this route. Sets c.var.userId and c.var.role. */
 export const requireAuth: MiddlewareHandler<AppEnv> = async (c, next) => {
-  const uid = await sessionUserId(c);
-  if (!uid) return c.json({ error: "Please log in" }, 401);
-  c.set("userId", uid);
+  const user = await sessionUser(c);
+  if (!user) return c.json({ error: "Please log in" }, 401);
+  if (!canCall(user.role, c.req.method, c.req.path)) return c.json({ error: "Your role cannot open this." }, 403);
+  c.set("userId", user.id);
+  c.set("role", user.role);
   await next();
 };

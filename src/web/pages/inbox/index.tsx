@@ -1,3 +1,4 @@
+import { useCan } from "../../access";
 import { useEffect, useState } from "react";
 import { Link, Route, Routes, useNavigate, useParams } from "react-router-dom";
 import { api } from "../../api";
@@ -68,6 +69,7 @@ function Inbox() {
   const qs = new URLSearchParams();
   if (tests) qs.set("tests", "1");
   if (filter !== "all") qs.set("channel", filter);
+  const owner = useCan()("owner");
   const list = useApi<{ conversations: ConvRow[] }>(`/chatbot/conversations${qs.size ? `?${qs}` : ""}`);
   useEffect(() => {
     const t = setInterval(list.reload, 15_000);
@@ -87,7 +89,7 @@ function Inbox() {
     <div className="tf-list">
       {!list.loading && convs.length === 0 && (
         <Empty title="No messages" icon="inbox">
-          <Link to="/chatbot" className="small">Test the chatbot</Link>
+          {owner && <Link to="/chatbot" className="small">Test the chatbot</Link>}
         </Empty>
       )}
       {convs.map((c) => (

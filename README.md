@@ -17,7 +17,20 @@ Open source CRM for a solo dental clinic. It runs on your own Cloudflare account
 - Recall, reminder and follow-up emails
 - Stock list with low stock and expiry alerts
 - CSV patient import
+- Staff logins with three roles
 - Phone layout that installs like an app
+
+## Staff roles
+
+The dentist is the owner and adds staff in **Settings → Staff**. Each person gets a link to set their own password.
+
+| | Owner | Associate dentist | Dental assistant | Secretary |
+| --- | --- | --- | --- | --- |
+| Calendar, patient profiles and medical history, stock | Yes | Yes | Yes | Yes |
+| Tooth chart, visits, patient files | Yes | Yes | Yes | No |
+| Inbox, leads | Yes | Yes | No | Yes |
+| Settings, API keys, staff, emails, chatbot | Yes | No | No | No |
+| Import or export patients, delete patients or files | Yes | No | No | No |
 
 ## Set up with Claude Code or Codex
 
@@ -55,7 +68,7 @@ Each service bills you directly. A service with no key stays in test mode: the a
 
 ## Limits
 
-- One clinic and one login for each install.
+- One clinic for each install.
 - Time zone is Asia/Manila. Mobile number rules are for the Philippines.
 - Meta must approve your app before the bot can answer the public. Before that, it answers only people with a role on your Meta app.
 - Replies by SMS need a two-way number from Movider. This path is not tested with a live number.

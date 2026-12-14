@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { useCan } from "../../access";
 import { api } from "../../api";
 import {
   Alert, Avatar, BackLink, Badge, Button, Card, Cell, CellList, Empty, Field, Icon, Input, Modal, Segmented, Select, Tabs,
@@ -18,9 +19,12 @@ type Tab = "overview" | "chart" | "visits" | "files" | "privacy";
 export default function Profile() {
   const { id } = useParams();
   const [params, setParams] = useSearchParams();
-  const tab = (params.get("tab") ?? "overview") as Tab;
+  const can = useCan();
+  const clinical = can("clinical");
+  const asked = (params.get("tab") ?? "overview") as Tab;
+  const tab = clinical || asked === "privacy" ? asked : "overview";
   const { data, error, reload } = useApi<{ patient: Patient; medical_history: MedicalHistory }>(`/patients/${id}`);
-  const visits = useApi<{ visits: Visit[] }>(`/odontogram/patients/${id}/visits`);
+  const visits = useApi<{ visits: Visit[] }>(clinical ? `/odontogram/patients/${id}/visits` : null);
 
   if (error) return <Alert tone="error">{error}</Alert>;
   if (!data) return <div className="muted"><span className="spinner" style={{ color: "var(--teal)" }} aria-label="Loading" /></div>;
@@ -48,7 +52,7 @@ export default function Profile() {
           {tel && <a className="pf-act" href={`tel:${tel}`} aria-label={`Call ${p.mobile}`} title={p.mobile ?? ""}><Icon name="phone" size={20} /></a>}
           {p.email && <a className="pf-act" href={`mailto:${p.email}`} aria-label={`Email ${p.email}`} title={p.email}><Icon name="emails" size={20} /></a>}
           <Link className="pf-act" to={`/patients/${p.id}/edit`} aria-label="Edit patient"><Icon name="edit" size={20} /></Link>
-          <Link className="btn primary pf-visit" to={`/patients/${p.id}/visit/new`}><Icon name="plus" size={18} />New visit</Link>
+          {clinical && <Link className="btn primary pf-visit" to={`/patients/${p.id}/visit/new`}><Icon name="plus" size={18} />New visit</Link>}
         </div>
       </div>
       <MedicalAlerts mh={mh} />
@@ -61,9 +65,11 @@ export default function Profile() {
         onChange={(v) => setParams(v === "overview" ? {} : { tab: v }, { replace: true })}
         tabs={[
           { value: "overview", label: "Overview" },
-          { value: "chart", label: "Chart" },
-          { value: "visits", label: `Visits${visits.data ? ` (${visits.data.visits.length})` : ""}` },
-          { value: "files", label: "Files" },
+          ...(clinical ? [
+            { value: "chart" as const, label: "Chart" },
+            { value: "visits" as const, label: `Visits${visits.data ? ` (${visits.data.visits.length})` : ""}` },
+            { value: "files" as const, label: "Files" },
+          ] : []),
           { value: "privacy", label: "Privacy" },
         ]}
       />
@@ -94,6 +100,7 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 }
 
 function Overview({ p, mh, visits }: { p: Patient; mh: MedicalHistory; visits: Visit[] }) {
+  const clinical = useCan()("clinical");
   const last = visits[0];
   return (
     <div className="grid-2" style={{ alignItems: "start" }}>
@@ -126,7 +133,7 @@ function Overview({ p, mh, visits }: { p: Patient; mh: MedicalHistory; visits: V
           <Row label="Blood pressure">{mh.blood_pressure_note}</Row>
           {mh.updated_at && <div className="small muted" style={{ marginTop: 8 }}>Updated {fmtDate(mh.updated_at)}</div>}
         </Card>
-        <Card title="Last visit" actions={<Link className="btn sm" to={`?tab=visits`}>All</Link>}>
+        {clinical && <Card title="Last visit" actions={<Link className="btn sm" to={`?tab=visits`}>All</Link>}>
           {last ? (
             <div className="stack" style={{ gap: 6 }}>
               <Link to={`/patients/${p.id}/visits/${last.id}`}><b>{fmtDate(last.visit_date)}</b></Link>
@@ -136,7 +143,7 @@ function Overview({ p, mh, visits }: { p: Patient; mh: MedicalHistory; visits: V
           ) : (
             <p className="muted">No visits.</p>
           )}
-        </Card>
+        </Card>}
       </div>
     </div>
   );
@@ -327,6 +334,7 @@ export function FilesTab({ p, visits, visitId }: { p: Patient | { id: number }; 
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [view, setView] = useState<Attachment | null>(null);
+  const owner = useCan()("owner");
   const fileRef = useRef<HTMLInputElement>(null);
   const toast = useToast();
   const list = (data?.attachments ?? []).filter((a) => !visitId || a.visit_id === visitId);
@@ -401,7 +409,7 @@ export function FilesTab({ p, visits, visitId }: { p: Patient | { id: number }; 
           onClose={() => setView(null)}
           footer={
             <>
-              <Button variant="danger" onClick={() => remove(view)}>Delete</Button>
+              {owner && <Button variant="danger" onClick={() => remove(view)}>Delete</Button>}
               <a className="btn" href={url(view, true)}><Icon name="download" size={18} />Download</a>
               <a className="btn" href={url(view)} target="_blank" rel="noreferrer">Open</a>
             </>
@@ -426,6 +434,7 @@ export function FilesTab({ p, visits, visitId }: { p: Patient | { id: number }; 
 // ------------------------------------------------------------------ privacy tab
 
 function PrivacyTab({ p }: { p: Patient; onChange: () => void }) {
+  const owner = useCan()("owner");
   const [open, setOpen] = useState(false);
   const [typed, setTyped] = useState("");
   const [busy, setBusy] = useState(false);
@@ -448,7 +457,7 @@ function PrivacyTab({ p }: { p: Patient; onChange: () => void }) {
         <Row label="Email consent">{p.email_unsubscribed_at ? `Unsubscribed ${fmtDate(p.email_unsubscribed_at)}` : p.email_consent ? "Yes" : "No"}</Row>
         <div style={{ marginTop: 12 }}><Link className="btn sm" to={`/patients/${p.id}/edit`}>Change consent</Link></div>
       </Card>
-      <Card title="Patient rights (Data Privacy Act)">
+      {owner && <Card title="Patient rights (Data Privacy Act)">
         <div className="stack">
           <p>A patient can ask for a copy of their data or ask you to delete it.</p>
           <div>
@@ -458,7 +467,7 @@ function PrivacyTab({ p }: { p: Patient; onChange: () => void }) {
           <hr className="hr" />
           <div><Button variant="danger" onClick={() => setOpen(true)}><Icon name="trash" size={18} />Delete patient</Button></div>
         </div>
-      </Card>
+      </Card>}
       {open && (
         <Modal
           title="Delete patient for good?"

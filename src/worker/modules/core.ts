@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import type { AppEnv } from "../env";
-import { createSession, destroySession, requireAuth, sessionUserId } from "../lib/auth";
+import { can } from "../../shared/roles";
+import { createSession, destroySession, requireAuth, sessionUser } from "../lib/auth";
 import { hashPassword, randomToken, verifyPassword } from "../lib/crypto";
 import { badRequest, readJson, str } from "../lib/http";
 import { clearLoginAttempts, takeLoginAttempt } from "../lib/login-limit";
@@ -22,10 +23,7 @@ export const core = new Hono<AppEnv>();
 /** App state for the SPA boot: is there a user yet, is setup done, am I logged in. */
 core.get("/state", async (c) => {
   const user = await c.env.DB.prepare("SELECT COUNT(*) AS n FROM users").first<{ n: number }>();
-  const uid = await sessionUserId(c);
-  const me = uid
-    ? await c.env.DB.prepare("SELECT id, email, name FROM users WHERE id = ?").bind(uid).first()
-    : null;
+  const me = await sessionUser(c);
   return c.json({
     hasUser: (user?.n ?? 0) > 0,
     setupComplete: await getSetting(c.env, "setup_complete"),
@@ -34,7 +32,7 @@ core.get("/state", async (c) => {
   });
 });
 
-/** Wizard step 1: creates the one dentist account. Only allowed when no user exists. */
+/** Wizard step 1: creates the owner account. Only allowed when no user exists. */
 core.post("/auth/register", async (c) => {
   const n = await c.env.DB.prepare("SELECT COUNT(*) AS n FROM users").first<{ n: number }>();
   if ((n?.n ?? 0) > 0) badRequest("An account already exists. Please log in.");
@@ -45,9 +43,11 @@ core.post("/auth/register", async (c) => {
   if (!email || !email.includes("@")) badRequest("Enter a valid email.");
   if (!name) badRequest("Enter your name.");
   if (password.length < 8) badRequest("Password needs at least 8 characters.");
-  const r = await c.env.DB.prepare("INSERT INTO users (email, password_hash, name) VALUES (?, ?, ?)")
-    .bind(email, await hashPassword(password), name).run();
-  const uid = Number(r.meta.last_row_id);
+  const r = await c.env.DB.prepare(
+    "INSERT INTO users (email, password_hash, name, role) SELECT ?, ?, ?, 'owner' WHERE NOT EXISTS (SELECT 1 FROM users) RETURNING id",
+  ).bind(email, await hashPassword(password), name).first<{ id: number }>();
+  if (!r) badRequest("An account already exists. Please log in.");
+  const uid = r.id;
   await setSetting(c.env, "alert_email", email);
   await createSession(c, uid);
   return c.json({ ok: true });
@@ -59,7 +59,7 @@ core.post("/auth/login", async (c) => {
   const password = typeof b.password === "string" ? b.password : "";
   const attempt = await takeLoginAttempt(c.env, c.req.header("CF-Connecting-IP"));
   if (!attempt) return c.json({ error: "Too many attempts. Wait 15 minutes, then try again." }, 429);
-  const u = await c.env.DB.prepare("SELECT id, password_hash FROM users WHERE email = ?").bind(email)
+  const u = await c.env.DB.prepare("SELECT id, password_hash FROM users WHERE email = ? AND active = 1").bind(email)
     .first<{ id: number; password_hash: string }>();
   if (!u || !(await verifyPassword(password, u.password_hash))) {
     return c.json({ error: "Wrong email or password." }, 401);
@@ -207,7 +207,8 @@ core.get("/dashboard", async (c) => {
     today,
     appointments: appts.results,
     counts: {
-      recallDue: n(recall), newLeads: n(leads), needsReply: n(needsReply),
+      recallDue: n(recall),
+      newLeads: can(c.var.role, "leads") ? n(leads) : 0, needsReply: can(c.var.role, "inbox") ? n(needsReply) : 0,
       lowStock: n(lowStock), expiringSoon: n(expiring), patients: n(patients),
     },
   });
@@ -225,5 +226,7 @@ core.get("/settings/badges", async (c) => {
     ).bind(addDays(manilaToday(), 30)),
   ]);
   const n = (r: D1Result) => (r.results[0] as { n: number } | undefined)?.n ?? 0;
-  return c.json({ inbox: n(inbox), leads: n(leads), inventory: n(stock) });
+  return c.json({
+    inbox: can(c.var.role, "inbox") ? n(inbox) : 0, leads: can(c.var.role, "leads") ? n(leads) : 0, inventory: n(stock),
+  });
 });

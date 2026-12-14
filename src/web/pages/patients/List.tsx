@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Alert, Avatar, Badge, Button, Card, Cell, CellList, Empty, Fab, Icon, Input, PageHeader, Segmented, useApi, useIsPhone } from "../../ui";
+import { useCan } from "../../access";
 import { fmtDate, fullName } from "../../format";
 import { STATUS_LABEL, STATUS_TONE, type Patient, type PatientStatus } from "./types";
 
@@ -24,6 +25,7 @@ export default function PatientList() {
   const [params, setParams] = useSearchParams();
   const nav = useNavigate();
   const phone = useIsPhone();
+  const owner = useCan()("owner");
   const status = (params.get("status") ?? "") as Filter;
   const page = Math.max(Number(params.get("page")) || 0, 0);
   const [q, setQ] = useState(params.get("q") ?? "");
@@ -58,7 +60,7 @@ export default function PatientList() {
         sub={data ? <span className="num">{total}</span> : " "}
         actions={
           <>
-            <Link to="/patients/import" className="btn ghost"><Icon name="download" size={18} />Import</Link>
+            {owner && <Link to="/patients/import" className="btn ghost"><Icon name="download" size={18} />Import</Link>}
             <Link to="/patients/new" className="btn primary hide-phone"><Icon name="plus" size={18} />Add patient</Link>
           </>
         }
@@ -85,7 +87,7 @@ export default function PatientList() {
             {!debounced && !status && (
               <div className="row wrap" style={{ justifyContent: "center", marginTop: 12 }}>
                 <Link to="/patients/new" className="btn primary">Add patient</Link>
-                <Link to="/patients/import" className="btn">Import CSV</Link>
+                {owner && <Link to="/patients/import" className="btn">Import CSV</Link>}
               </div>
             )}
           </Empty>

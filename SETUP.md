@@ -38,10 +38,12 @@ gh repo create my-toothful --private --source . --push
 
 ## 3. Create the login
 
-1. Open your app address immediately. The first person who opens it creates the only login.
+1. Open your app address immediately. The first person who opens it creates the owner login.
 2. Enter the dentist's name, email and password.
 3. Enter the clinic details and hours.
 4. Continue in the setup wizard, or click **Skip** for each service. You can open all of them later in **Settings**.
+
+To add staff later, open **Settings → Staff → Add staff**. Select a role, then send the link to that person. The link works one time and ends after 7 days. For a forgotten staff password, open the person and click **New password link**.
 
 Check the install:
 

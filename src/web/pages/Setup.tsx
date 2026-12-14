@@ -44,7 +44,7 @@ function AccountStep({ onDone }: { onDone: () => void }) {
   return (
     <Card title="Create the dentist login">
       <form className="stack" onSubmit={submit}>
-        <p className="muted">This is the one login for the app. The dentist types the password.</p>
+        <p className="muted">This is the owner login. The dentist types the password. Add staff later in Settings.</p>
         {error && <Alert tone="error">{error}</Alert>}
         <Field label="Dentist name"><Input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="Dr. Ana Santos" required /></Field>
         <Field label="Email"><Input type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} required /></Field>

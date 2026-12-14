@@ -4,6 +4,7 @@ import type { AppEnv, Env } from "./env";
 import { requireAuth } from "./lib/auth";
 import { getSetting } from "./lib/settings";
 import { core } from "./modules/core";
+import { invite, staff } from "./modules/staff";
 import * as patients from "./modules/patients";
 import * as odontogram from "./modules/odontogram";
 import * as appointments from "./modules/appointments";
@@ -33,6 +34,8 @@ app.onError((err, c) => {
 });
 
 app.route("/api", core);
+app.route("/api/staff", staff);
+app.route("/api/auth/invite", invite);
 
 for (const [name, mod] of Object.entries(MODULES)) {
   const guarded = new Hono<AppEnv>();

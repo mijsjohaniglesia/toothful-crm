@@ -8,6 +8,8 @@ One Cloudflare Worker (Hono, `src/worker`) serves the API and a React + Vite app
 | --- | --- |
 | `src/worker/index.ts` | Routes, web app manifest, cron groups |
 | `src/worker/modules/core.ts` | Login, setup wizard, settings, dashboard |
+| `src/shared/roles.ts` | Staff roles and the API routes each role can use |
+| `src/worker/modules/staff.ts` | Staff accounts and password links |
 | `src/worker/modules/*.ts` | One file for each feature |
 | `src/worker/adapters/*.ts` | OpenAI, Messenger, Resend, Movider. With no key, each one runs in test mode. |
 | `src/worker/lib/*.ts` | Encryption, sessions, settings, time, helpers |
@@ -23,6 +25,7 @@ Each feature module exports:
 
 - Times are ISO UTC in `*_at` columns and Manila `YYYY-MM-DD` in `*_date` columns. Use `lib/time.ts`.
 - Read settings with `getSetting` and keys with `getSecret`. Never return a key in an API answer.
+- A new API route is for the owner only. To open it to staff, add it to `RULES` in `src/shared/roles.ts` and to `test/roles.test.ts`.
 - For a user error, call `badRequest("Short message")`.
 - Two cron triggers split the work, because each run has its own D1 query limit. Keep each module cron small.
 

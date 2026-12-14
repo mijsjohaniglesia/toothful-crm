@@ -39,6 +39,8 @@ async function apiGet(request) {
     if (res.ok) cache.put(request, res.clone());
     // Log out or expired session: saved data must not stay on the phone.
     if (res.status === 401) caches.delete(API);
+    // A staff role changed: drop the saved copy of what this role cannot open now.
+    if (res.status === 403) cache.delete(request);
     return res;
   } catch {
     const hit = await cache.match(request);

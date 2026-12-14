@@ -6,6 +6,9 @@ import { OfflineBar, forgetDeviceData } from "./ui/pwa";
 import { ThemeCycle, ThemeSwitch } from "./ui/theme";
 import Login from "./pages/Login";
 import Setup from "./pages/Setup";
+import Invite from "./pages/Invite";
+import { RoleContext, useCan } from "./access";
+import type { Area, Role } from "../shared/roles";
 import Dashboard from "./pages/Dashboard";
 import Settings from "./pages/Settings";
 // Feature areas. Each folder is owned by one build session and exports a default <Routes> component.
@@ -21,12 +24,14 @@ export interface AppState {
   hasUser: boolean;
   setupComplete: boolean;
   clinicName: string;
-  me: { id: number; email: string; name: string } | null;
+  me: { id: number; email: string; name: string; role: Role } | null;
 }
 
 export default function App() {
   const [state, setState] = useState<AppState | null>(null);
   const [failed, setFailed] = useState(false);
+  const loc = useLocation();
+  const nav = useNavigate();
   const load = () => api.get<AppState>("/state").then((s) => { setState(s); setFailed(false); }).catch(() => { setState(null); setFailed(true); });
   useEffect(() => {
     load();
@@ -41,6 +46,7 @@ export default function App() {
     if (name) document.querySelector('meta[name="apple-mobile-web-app-title"]')?.setAttribute("content", name);
   }, [state?.clinicName]);
 
+  if (loc.pathname === "/invite") return <Invite onDone={() => { nav("/", { replace: true }); load(); }} />;
   if (!state && failed) {
     return (
       <div className="auth-wrap">
@@ -61,43 +67,54 @@ export default function App() {
       ) : !state.setupComplete ? (
         <Setup state={state} onChange={load} />
       ) : (
+        <RoleContext.Provider value={state.me.role}>
         <Shell state={state} onLogout={load}>
           <Routes>
             <Route path="/" element={<Dashboard />} />
             <Route path="/patients/*" element={<PatientsArea />} />
             <Route path="/calendar/*" element={<CalendarArea />} />
-            <Route path="/leads/*" element={<LeadsArea />} />
-            <Route path="/inbox/*" element={<InboxArea />} />
+            <Route path="/leads/*" element={<Only area="leads"><LeadsArea /></Only>} />
+            <Route path="/inbox/*" element={<Only area="inbox"><InboxArea /></Only>} />
             <Route path="/inventory/*" element={<InventoryArea />} />
-            <Route path="/emails/*" element={<EmailsArea />} />
-            <Route path="/chatbot/*" element={<ChatbotArea />} />
+            <Route path="/emails/*" element={<Only area="owner"><EmailsArea /></Only>} />
+            <Route path="/chatbot/*" element={<Only area="owner"><ChatbotArea /></Only>} />
             <Route path="/settings" element={<Settings onChange={load} />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </Shell>
+        </RoleContext.Provider>
       )}
     </ToastProvider>
   );
 }
 
-const MAIN_TABS = [
+/** Screens a role cannot open go back to Today. */
+function Only({ area, children }: { area: Area; children: ReactNode }) {
+  return useCan()(area) ? <>{children}</> : <Navigate to="/" replace />;
+}
+
+interface Tab { to: string; label: string; icon: string; badge?: BadgeKey; area?: Area }
+const MAIN_TABS: Tab[] = [
   { to: "/", label: "Today", icon: "today" },
   { to: "/calendar", label: "Calendar", icon: "calendar" },
-  { to: "/inbox", label: "Inbox", icon: "inbox", badge: "inbox" },
+  { to: "/inbox", label: "Inbox", icon: "inbox", badge: "inbox", area: "inbox" },
   { to: "/patients", label: "Patients", icon: "patients" },
-] as const;
-const MORE_TABS = [
-  { to: "/leads", label: "Leads", icon: "leads", badge: "leads" },
+];
+const MORE_TABS: Tab[] = [
+  { to: "/leads", label: "Leads", icon: "leads", badge: "leads", area: "leads" },
   { to: "/inventory", label: "Stock", icon: "inventory", badge: "inventory" },
-  { to: "/emails", label: "Emails", icon: "emails" },
-  { to: "/chatbot", label: "Chatbot", icon: "chatbot" },
+  { to: "/emails", label: "Emails", icon: "emails", area: "owner" },
+  { to: "/chatbot", label: "Chatbot", icon: "chatbot", area: "owner" },
   { to: "/settings", label: "Settings", icon: "settings" },
-] as const;
+];
 type BadgeKey = "inbox" | "leads" | "inventory";
 
 function Shell({ state, onLogout, children }: { state: AppState; onLogout: () => void; children: ReactNode }) {
   const nav = useNavigate();
   const loc = useLocation();
+  const allowed = useCan();
+  const mainTabs = MAIN_TABS.filter((t) => !t.area || allowed(t.area));
+  const moreTabs = MORE_TABS.filter((t) => !t.area || allowed(t.area));
   const [more, setMore] = useState(false);
   const [badges, setBadges] = useState<Record<BadgeKey, number>>({ inbox: 0, leads: 0, inventory: 0 });
   useEffect(() => {
@@ -110,15 +127,15 @@ function Shell({ state, onLogout, children }: { state: AppState; onLogout: () =>
   useEffect(() => { window.scrollTo(0, 0); }, [loc.pathname]);
   const count = (k?: BadgeKey) => (k ? badges[k] : 0);
   const isActive = (to: string) => (to === "/" ? loc.pathname === "/" : loc.pathname.startsWith(to));
-  const moreActive = MORE_TABS.some((t) => isActive(t.to));
-  const moreCount = MORE_TABS.reduce((n, t) => n + count("badge" in t ? t.badge : undefined), 0);
+  const moreActive = moreTabs.some((t) => isActive(t.to));
+  const moreCount = moreTabs.reduce((n, t) => n + count(t.badge), 0);
   const logout = async () => {
     await api.post("/auth/logout").catch(() => {});
     await forgetDeviceData();
     nav("/");
     onLogout();
   };
-  const link = (t: { to: string; label: string; icon: string; badge?: BadgeKey }) => (
+  const link = (t: Tab) => (
     <NavLink key={t.to} to={t.to} end={t.to === "/"} title={t.label} className={({ isActive }) => `nav-link${isActive ? " active" : ""}`}>
       <Icon name={t.icon} className="nav-ico" />
       <span className="nav-label">{t.label}</span>
@@ -135,11 +152,11 @@ function Shell({ state, onLogout, children }: { state: AppState; onLogout: () =>
             <small>{state.clinicName || "Your clinic"}</small>
           </div>
         </div>
-        {MAIN_TABS.map(link)}
-        {MORE_TABS.slice(0, 4).map(link)}
+        {mainTabs.map(link)}
+        {moreTabs.slice(0, -1).map(link)}
         <div className="nav-spacer" />
         <ThemeCycle className="nav-link" />
-        {link(MORE_TABS[4])}
+        {link(moreTabs[moreTabs.length - 1])}
         <button className="nav-link" title="Log out" onClick={logout}>
           <Icon name="logout" className="nav-ico" />
           <span className="nav-label">Log out</span>
@@ -151,11 +168,11 @@ function Shell({ state, onLogout, children }: { state: AppState; onLogout: () =>
       </div>
 
       <nav className="tabbar" aria-label="Main">
-        {MAIN_TABS.map((t) => (
+        {mainTabs.map((t) => (
           <Link key={t.to} to={t.to} className={`tab-item${isActive(t.to) && !more ? " active" : ""}`} onClick={() => haptic()}>
             <Icon name={t.icon} size={25} />
             {t.label}
-            {count("badge" in t ? t.badge : undefined) > 0 && <span className="count">{count("badge" in t ? t.badge : undefined)}</span>}
+            {count(t.badge) > 0 && <span className="count">{count(t.badge)}</span>}
           </Link>
         ))}
         <button className={`tab-item${moreActive || more ? " active" : ""}`} onClick={() => { haptic(); setMore(true); }}>
@@ -167,11 +184,11 @@ function Shell({ state, onLogout, children }: { state: AppState; onLogout: () =>
       {more && (
         <Sheet title={state.clinicName || "Toothful"} onClose={() => setMore(false)}>
           <div className="more-grid">
-            {MORE_TABS.map((t) => (
+            {moreTabs.map((t) => (
               <Link key={t.to} to={t.to} className={`more-item${isActive(t.to) ? " active" : ""}`} onClick={() => setMore(false)}>
                 <span className="more-ico"><Icon name={t.icon} size={24} /></span>
                 {t.label}
-                {count("badge" in t ? t.badge : undefined) > 0 && <span className="count">{count("badge" in t ? t.badge : undefined)}</span>}
+                {count(t.badge) > 0 && <span className="count">{count(t.badge)}</span>}
               </Link>
             ))}
             <button className="more-item" onClick={() => { setMore(false); logout(); }}>
