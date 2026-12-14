@@ -3,6 +3,7 @@ import type { AppEnv } from "../env";
 import { createSession, destroySession, requireAuth, sessionUserId } from "../lib/auth";
 import { hashPassword, randomToken, verifyPassword } from "../lib/crypto";
 import { badRequest, readJson, str } from "../lib/http";
+import { clearLoginAttempts, takeLoginAttempt } from "../lib/login-limit";
 import {
   DEFAULTS, SECRET_KEYS, type SecretKey, type SettingKey, getSecret, getSetting, getSettings,
   secretMasks, setSecret, setSetting,
@@ -56,11 +57,14 @@ core.post("/auth/login", async (c) => {
   const b = await readJson(c.req);
   const email = str(b.email)?.toLowerCase() ?? "";
   const password = typeof b.password === "string" ? b.password : "";
+  const attempt = await takeLoginAttempt(c.env, c.req.header("CF-Connecting-IP"));
+  if (!attempt) return c.json({ error: "Too many attempts. Wait 15 minutes, then try again." }, 429);
   const u = await c.env.DB.prepare("SELECT id, password_hash FROM users WHERE email = ?").bind(email)
     .first<{ id: number; password_hash: string }>();
   if (!u || !(await verifyPassword(password, u.password_hash))) {
     return c.json({ error: "Wrong email or password." }, 401);
   }
+  await clearLoginAttempts(c.env, attempt);
   await createSession(c, u.id);
   return c.json({ ok: true });
 });

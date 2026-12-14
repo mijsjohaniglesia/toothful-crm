@@ -17,6 +17,15 @@ const MODULES = { patients, odontogram, appointments, inventory, emails, chatbot
 
 const app = new Hono<AppEnv>();
 
+// Static pages get the same headers from src/web/public/_headers.
+app.use("*", async (c, next) => {
+  await next();
+  c.header("X-Frame-Options", "SAMEORIGIN");
+  c.header("Content-Security-Policy", "frame-ancestors 'self'");
+  c.header("X-Content-Type-Options", "nosniff");
+  c.header("Referrer-Policy", "same-origin");
+});
+
 app.onError((err, c) => {
   if (err instanceof HTTPException) return c.json({ error: err.message }, err.status);
   console.error(err);

@@ -21,6 +21,7 @@ async function check(name, path, init, test) {
 }
 
 await check("App page loads", "/", {}, async (r) => r.status === 200 && (await r.text()).includes('id="root"'));
+await check("Other sites cannot frame the app", "/", {}, (r) => r.headers.get("x-frame-options") === "SAMEORIGIN");
 await check("Database answers", "/api/state", {}, async (r) => {
   if (r.status !== 200) return false;
   const s = await r.json();

@@ -262,7 +262,7 @@ async function sendHandoffAlert(env: Env, conv: Conversation, reason: HandoffRea
   await env.DB.prepare(
     "INSERT OR IGNORE INTO email_log (lead_id, automation, dedupe_key, to_email, subject, status, error, provider_id) VALUES (?, 'handoff_alert', ?, ?, ?, ?, ?, ?)",
   ).bind(conv.lead_id, dedupeKey, to, subject, res.status, res.error ?? null, res.providerId ?? null).run();
-  if (res.status === "mocked") console.log(`[mock email] to ${to}: ${subject}\n${text}`);
+  if (res.status === "mocked") console.log("[mock email] handoff alert not sent: email is not set up");
 }
 
 /**

@@ -261,7 +261,7 @@ export async function runDigest(env: Env, now: Date): Promise<"not_yet" | "alrea
   const res = await sendEmail(env, { to, subject, text });
   await env.DB.prepare("UPDATE email_log SET status = ?, error = ?, provider_id = ? WHERE dedupe_key = ?")
     .bind(res.status, res.error ?? null, res.providerId ?? null, key).run();
-  if (res.status === "mocked") console.log(`[inventory] mocked digest to ${to}: ${subject}\n${text}`);
+  if (res.status === "mocked") console.log("[inventory] digest not sent: email is not set up");
   return res.status;
 }
 

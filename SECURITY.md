@@ -11,7 +11,7 @@
 ## What you must do
 
 - Create the dentist login immediately after you deploy. The first visitor creates the only login.
-- Use a long, unique password. The app has no two-step login and no limit on wrong password attempts. For more protection, add a Cloudflare rate limiting rule or Cloudflare Access. Do not put Access in front of `/webhooks/*` or `/api/public/*`.
+- Use a long, unique password. After 10 failed logins in 15 minutes, the app blocks that network until the 15 minutes end. The app has no two-step login. For more protection, add Cloudflare Access. Do not put Access in front of `/webhooks/*` or `/api/public/*`.
 - Turn on two-step login for your Cloudflare, GitHub, Meta, OpenAI and Resend accounts.
 - Do not change `APP_ENCRYPTION_KEY`. If you change it, you must paste all API keys again.
 - Make backups: `npx wrangler d1 export DB --remote --output backup.sql`. The file has patient data. Do not put it in the repo.
